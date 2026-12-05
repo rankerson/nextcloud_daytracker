@@ -44,31 +44,51 @@ final class Version6000Date20261205200000 extends SimpleMigrationStep
             return;
         }
 
+        $dateType = $table->getColumn('entry_date')->getType()->getName();
+        $timestampType = $table->getColumn('updated_at')->getType()->getName();
+
+        $alterations = [];
+        $invalidChecks = [];
+
+        if ($dateType !== Types::DATE) {
+            if ($dateType !== Types::STRING) {
+                throw new \\RuntimeException('Unerwarteter Datentyp für daytracker_entries.entry_date: ' . $dateType);
+            }
+            $invalidChecks[] = "entry_date IS NULL OR entry_date::text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'";
+            $alterations[] = 'ALTER COLUMN entry_date TYPE DATE USING entry_date::date';
+        }
+
+        if ($timestampType !== Types::DATETIME) {
+            if ($timestampType !== Types::STRING) {
+                throw new \\RuntimeException('Unerwarteter Datentyp für daytracker_entries.updated_at: ' . $timestampType);
+            }
+            $invalidChecks[] = "updated_at IS NULL OR updated_at::text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'";
+            $alterations[] = 'ALTER COLUMN updated_at TYPE TIMESTAMP WITHOUT TIME ZONE USING updated_at::timestamp without time zone';
+        }
+
+        if ($alterations === []) {
+            $output->info('Die Daytracker-Datumsspalten verwenden bereits DATE und DATETIME.');
+            return;
+        }
+
+        $invalidExpressions = implode(' OR ', array_map(
+            static fn (string $condition): string => '(' . $condition . ')',
+            $invalidChecks,
+        ));
         $row = $this->db->executeQuery(
-            "SELECT
-                COUNT(*) FILTER (
-                    WHERE entry_date IS NULL
-                       OR entry_date::text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-                ) AS invalid_dates,
-                COUNT(*) FILTER (
-                    WHERE updated_at IS NULL
-                       OR updated_at::text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
-                ) AS invalid_timestamps
-             FROM *PREFIX*daytracker_entries"
+            'SELECT COUNT(*) FILTER (WHERE ' . $invalidExpressions . ') AS invalid_values
+             FROM *PREFIX*daytracker_entries'
         )->fetchAssociative();
 
-        if ($row === false || (int)$row['invalid_dates'] > 0 || (int)$row['invalid_timestamps'] > 0) {
-            throw new \RuntimeException(
+        if ($row === false || (int)$row['invalid_values'] > 0) {
+            throw new \\RuntimeException(
                 'Daytracker-Datumswerte enthalten ungültige Formate. '
                 . 'Die Typmigration wurde ohne Änderungen abgebrochen.'
             );
         }
 
         $this->db->executeStatement(
-            'ALTER TABLE *PREFIX*daytracker_entries
-                ALTER COLUMN entry_date TYPE DATE USING entry_date::date,
-                ALTER COLUMN updated_at TYPE TIMESTAMP WITHOUT TIME ZONE
-                    USING updated_at::timestamp without time zone'
+            'ALTER TABLE *PREFIX*daytracker_entries ' . implode(', ', $alterations)
         );
 
         $output->info('Die Spalten entry_date und updated_at wurden in native PostgreSQL-Datentypen konvertiert.');
