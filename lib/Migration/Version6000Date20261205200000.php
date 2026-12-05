@@ -44,19 +44,6 @@ final class Version6000Date20261205200000 extends SimpleMigrationStep
             return;
         }
 
-        $result = $this->db->executeQuery(
-            "SELECT
-                COUNT(*) FILTER (
-                    WHERE entry_date IS NULL
-                       OR entry_date::text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-                ) AS invalid_dates,
-                COUNT(*) FILTER (
-                    WHERE updated_at IS NULL
-                       OR updated_at::text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
-                ) AS invalid_timestamps
-             FROM *PREFIX*daytracker_entries"
-        );
-        $invalidDates = (int)$result->fetchOne();
         $row = $this->db->executeQuery(
             "SELECT
                 COUNT(*) FILTER (
