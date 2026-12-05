@@ -156,5 +156,5 @@ jobs:
           python3 -c 'import xml.etree.ElementTree as E; assert E.parse("appinfo/info.xml").findtext("version") == "3.0.7"'
           if gh release view v3.0.7 --repo rankerson/nextcloud_daytracker >/dev/null 2>&1; then exit 0; fi
           git archive --format=tar.gz --prefix=daytracker/ --output=daytracker-3.0.7.tar.gz HEAD appinfo css img js lib templates LICENSE README.md RELEASES.md
-          sha256sum daytracker-3.0.6.tar.gz > daytracker-3.0.7.tar.gz.sha256
-          gh release create v3.0.6 daytracker-3.0.6.tar.gz daytracker-3.0.6.tar.gz.sha256 --repo rankerson/nextcloud_daytracker --target "$COMMIT_SHA" --title 'Daytracker v3.0.7 – native date and timestamp columns' --notes-file release-notes/3.0.7.md --latest
+          sha256sum daytracker-3.0.7.tar.gz > daytracker-3.0.7.tar.gz.sha256
+          gh release create v3.0.7 daytracker-3.0.7.tar.gz daytracker-3.0.7.tar.gz.sha256 --repo rankerson/nextcloud_daytracker --target "$COMMIT_SHA" --title 'Daytracker v3.0.7 – native date and timestamp columns' --notes-file release-notes/3.0.7.md --latest
