@@ -162,6 +162,7 @@ final class PageController extends Controller
     {
         try {
             $this->assertValidDate($date);
+            $dateValue = $this->dateValue($date);
             $userId = $this->requireUserId();
             $payload = $this->readJsonBody();
             $categoryId = $this->positiveInt($payload['category_id'] ?? null, 'category_id');
@@ -337,7 +338,7 @@ final class PageController extends Controller
     {
         $value = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if ($value === false) {
-            throw new \\InvalidArgumentException('Das Datum muss ein gültiges Datum im Format YYYY-MM-DD sein.');
+            throw new \InvalidArgumentException('Das Datum muss ein gültiges Datum im Format YYYY-MM-DD sein.');
         }
         return $value;
     }
