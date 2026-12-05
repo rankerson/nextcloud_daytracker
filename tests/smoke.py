@@ -59,6 +59,10 @@ def main():
         date = "2026-09-17"
         saved = api(page, f"/api/day/{date}", payload)
         assert saved["status"] == 200, saved
+        updated_payload = dict(payload, text_value="Aktualisierter Eintrag")
+        updated = api(page, f"/api/day/{date}", updated_payload)
+        assert updated["status"] == 200, updated
+        payload = updated_payload
         second_payload = dict(payload, timeslice_id=timeslices[1]["id"], text_value="Zweite Zeitscheibe")
         second_saved = api(page, f"/api/day/{date}", second_payload)
         assert second_saved["status"] == 200, second_saved
