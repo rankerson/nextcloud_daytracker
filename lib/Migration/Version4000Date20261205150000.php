@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace OCA\\Daytracker\\Migration;
+namespace OCA\Daytracker\Migration;
 
 use Closure;
-use OCP\\DB\\ISchemaWrapper;
-use OCP\\Migration\\IOutput;
-use OCP\\Migration\\SimpleMigrationStep;
+use OCP\DB\ISchemaWrapper;
+use OCP\Migration\IOutput;
+use OCP\Migration\SimpleMigrationStep;
 
 /**
  * Remove the unused options.highlighted field.
