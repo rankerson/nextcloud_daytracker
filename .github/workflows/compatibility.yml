@@ -49,10 +49,7 @@ jobs:
         run: |
           docker network create daytracker-test
           docker run -d --name db --network daytracker-test -e POSTGRES_DB=nextcloud -e POSTGRES_USER=nextcloud -e POSTGRES_PASSWORD=ci-database-only postgres:17
-          docker run -d --name nextcloud --network daytracker-test -p 8080:80 \\
-            -e POSTGRES_HOST=db -e POSTGRES_DB=nextcloud -e POSTGRES_USER=nextcloud -e POSTGRES_PASSWORD=ci-database-only \\
-            -e NEXTCLOUD_ADMIN_USER=admin -e 'NEXTCLOUD_ADMIN_PASSWORD=Daytracker-CI-test-only-9382!' \\
-            -e NEXTCLOUD_TRUSTED_DOMAINS=localhost "nextcloud:${NC_VERSION}-apache"
+          docker run -d --name nextcloud --network daytracker-test -p 8080:80 -e POSTGRES_HOST=db -e POSTGRES_DB=nextcloud -e POSTGRES_USER=nextcloud -e POSTGRES_PASSWORD=ci-database-only -e NEXTCLOUD_ADMIN_USER=admin -e 'NEXTCLOUD_ADMIN_PASSWORD=Daytracker-CI-test-only-9382!' -e NEXTCLOUD_TRUSTED_DOMAINS=localhost "nextcloud:${NC_VERSION}-apache"
           for attempt in $(seq 1 120); do
             if curl -fsS http://localhost:8080/status.php | python3 -c 'import json,sys; assert json.load(sys.stdin)["installed"]'; then break; fi
             sleep 5
@@ -67,7 +64,7 @@ jobs:
           docker exec -u www-data nextcloud php occ user:setting admin dashboard layout daytracker
       - name: Syntax and browser checks
         run: |
-          docker exec nextcloud sh -c 'find /var/www/html/custom_apps/daytracker/lib /var/www/html/custom_apps/daytracker/templates /var/www/html/custom_apps/daytracker/appinfo -name "*.php" -exec php -l {} \\;'
+          docker exec nextcloud sh -c 'find /var/www/html/custom_apps/daytracker/lib /var/www/html/custom_apps/daytracker/templates /var/www/html/custom_apps/daytracker/appinfo -name "*.php" -exec php -l {} +'
           node --check js/main.js
           node --check js/dashboard.js
           pip install playwright==1.55.0
@@ -76,7 +73,7 @@ jobs:
       - name: Diagnostics on failure
         if: failure()
         run: |
-          docker logs nextcloud
+          docker logs nextcloud || true
           docker exec nextcloud tail -n 100 /var/www/html/data/nextcloud.log || true
 
   release:
@@ -99,6 +96,4 @@ jobs:
           if gh release view v3.0.5 --repo rankerson/nextcloud_daytracker >/dev/null 2>&1; then exit 0; fi
           git archive --format=tar.gz --prefix=daytracker/ --output=daytracker-3.0.5.tar.gz HEAD appinfo css img js lib templates LICENSE README.md RELEASES.md
           sha256sum daytracker-3.0.5.tar.gz > daytracker-3.0.5.tar.gz.sha256
-          gh release create v3.0.5 daytracker-3.0.5.tar.gz daytracker-3.0.5.tar.gz.sha256 \\
-            --repo rankerson/nextcloud_daytracker --target "$COMMIT_SHA" --title 'Daytracker v3.0.5 – unused schema cleanup' \\
-            --notes-file release-notes/3.0.5.md --latest
+          gh release create v3.0.5 daytracker-3.0.5.tar.gz daytracker-3.0.5.tar.gz.sha256 --repo rankerson/nextcloud_daytracker --target "$COMMIT_SHA" --title 'Daytracker v3.0.5 – unused schema cleanup' --notes-file release-notes/3.0.5.md --latest
