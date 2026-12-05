@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace OCA\\Daytracker\\Migration;
+namespace OCA\Daytracker\Migration;
 
 use Closure;
-use Doctrine\\DBAL\\Types\\Type;
-use OCP\\DB\\ISchemaWrapper;
-use OCP\\DB\\Types;
-use OCP\\IDBConnection;
-use OCP\\Migration\\IOutput;
-use OCP\\Migration\\SimpleMigrationStep;
+use Doctrine\DBAL\Types\Type;
+use OCP\DB\ISchemaWrapper;
+use OCP\DB\Types;
+use OCP\IDBConnection;
+use OCP\Migration\IOutput;
+use OCP\Migration\SimpleMigrationStep;
 
 /**
  * Store calendar dates and modification timestamps using native SQL types.
@@ -58,7 +58,7 @@ final class Version6000Date20261205200000 extends SimpleMigrationStep
         )->fetchAssociative();
 
         if ($row === false || (int)$row['invalid_dates'] > 0 || (int)$row['invalid_timestamps'] > 0) {
-            throw new RuntimeException(
+            throw new \RuntimeException(
                 'Daytracker-Datumswerte enthalten ungültige Formate. '
                 . 'Die Typmigration wurde ohne Änderungen abgebrochen.'
             );
