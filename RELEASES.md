@@ -1,6 +1,10 @@
 # Versionen und Releases
 
-## Aktuell: v3.0.6 (in Vorbereitung)
+## Aktuell: v3.0.7 (in Vorbereitung)
+
+Stellt `entry_date` und `updated_at` auf native PostgreSQL-Datentypen um. Die Migration validiert vorhandene Werte, erhält Datensätze und Indizes und bricht bei ungültigen Werten vor der Schemaänderung ab. Der Controller verwendet typisierte Nextcloud-Datenbankparameter.
+
+## v3.0.6
 
 Korrigiert historische Indexabweichungen per idempotenter Nextcloud-Migration. Entfernt den überholten Unique-Index `dt_entry_unique` und ergänzt die beiden vorgesehenen Suchindizes, falls sie fehlen. Bestehende Datensätze und IDs bleiben erhalten.
 
