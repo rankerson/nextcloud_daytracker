@@ -88,6 +88,18 @@ jobs:
             END IF;
           END; $daytracker$;
           SQL
+      - name: Verify native date and timestamp columns
+        run: |
+          docker exec -i db psql -U nextcloud -d nextcloud -v ON_ERROR_STOP=1 <<'SQL'
+          DO $daytracker$ BEGIN
+            IF (SELECT data_type FROM information_schema.columns WHERE table_name = 'oc_daytracker_entries' AND column_name = 'entry_date') <> 'date' THEN
+              RAISE EXCEPTION 'entry_date is not DATE';
+            END IF;
+            IF (SELECT data_type FROM information_schema.columns WHERE table_name = 'oc_daytracker_entries' AND column_name = 'updated_at') <> 'timestamp without time zone' THEN
+              RAISE EXCEPTION 'updated_at is not TIMESTAMP WITHOUT TIME ZONE';
+            END IF;
+          END; $daytracker$;
+          SQL
       - name: Syntax and browser checks
         run: |
           docker exec nextcloud sh -c 'find /var/www/html/custom_apps/daytracker/lib /var/www/html/custom_apps/daytracker/templates /var/www/html/custom_apps/daytracker/appinfo -name "*.php" -exec php -l {} +'
@@ -96,6 +108,29 @@ jobs:
           pip install playwright==1.55.0
           python -m playwright install --with-deps chromium
           python tests/smoke.py
+      - name: Re-run native type migration with existing data
+        run: |
+          before=$(docker exec db psql -U nextcloud -d nextcloud -At -c "SELECT md5(COALESCE(string_agg(id::text || ':' || entry_date::text || ':' || updated_at::text, '|' ORDER BY id), '')) FROM oc_daytracker_entries")
+          docker exec -i db psql -U nextcloud -d nextcloud -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER TABLE oc_daytracker_entries
+            ALTER COLUMN entry_date TYPE VARCHAR(10) USING entry_date::text,
+            ALTER COLUMN updated_at TYPE VARCHAR(32) USING updated_at::text;
+          DELETE FROM oc_migrations WHERE app = 'daytracker' AND version = '6000Date20261205200000';
+          SQL
+          docker exec -u www-data nextcloud php occ app:disable daytracker
+          docker exec -u www-data nextcloud php occ app:enable daytracker
+          after=$(docker exec db psql -U nextcloud -d nextcloud -At -c "SELECT md5(COALESCE(string_agg(id::text || ':' || entry_date::text || ':' || updated_at::text, '|' ORDER BY id), '')) FROM oc_daytracker_entries")
+          test "$before" = "$after"
+          docker exec -i db psql -U nextcloud -d nextcloud -v ON_ERROR_STOP=1 <<'SQL'
+          DO $daytracker$ BEGIN
+            IF (SELECT data_type FROM information_schema.columns WHERE table_name = 'oc_daytracker_entries' AND column_name = 'entry_date') <> 'date' THEN
+              RAISE EXCEPTION 'Migration did not restore entry_date DATE';
+            END IF;
+            IF (SELECT data_type FROM information_schema.columns WHERE table_name = 'oc_daytracker_entries' AND column_name = 'updated_at') <> 'timestamp without time zone' THEN
+              RAISE EXCEPTION 'Migration did not restore updated_at TIMESTAMP';
+            END IF;
+          END; $daytracker$;
+          SQL
       - name: Diagnostics on failure
         if: failure()
         run: |
@@ -109,7 +144,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Fetch tested commit and publish v3.0.6
+      - name: Fetch tested commit and publish v3.0.7
         env:
           COMMIT_SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
@@ -118,8 +153,8 @@ jobs:
           git remote add origin https://github.com/rankerson/nextcloud_daytracker.git
           git fetch --depth=1 origin "$COMMIT_SHA"
           git checkout --detach FETCH_HEAD
-          python3 -c 'import xml.etree.ElementTree as E; assert E.parse("appinfo/info.xml").findtext("version") == "3.0.6"'
-          if gh release view v3.0.6 --repo rankerson/nextcloud_daytracker >/dev/null 2>&1; then exit 0; fi
-          git archive --format=tar.gz --prefix=daytracker/ --output=daytracker-3.0.6.tar.gz HEAD appinfo css img js lib templates LICENSE README.md RELEASES.md
-          sha256sum daytracker-3.0.6.tar.gz > daytracker-3.0.6.tar.gz.sha256
-          gh release create v3.0.6 daytracker-3.0.6.tar.gz daytracker-3.0.6.tar.gz.sha256 --repo rankerson/nextcloud_daytracker --target "$COMMIT_SHA" --title 'Daytracker v3.0.6 – legacy index correction' --notes-file release-notes/3.0.6.md --latest
+          python3 -c 'import xml.etree.ElementTree as E; assert E.parse("appinfo/info.xml").findtext("version") == "3.0.7"'
+          if gh release view v3.0.7 --repo rankerson/nextcloud_daytracker >/dev/null 2>&1; then exit 0; fi
+          git archive --format=tar.gz --prefix=daytracker/ --output=daytracker-3.0.7.tar.gz HEAD appinfo css img js lib templates LICENSE README.md RELEASES.md
+          sha256sum daytracker-3.0.7.tar.gz > daytracker-3.0.7.tar.gz.sha256
+          gh release create v3.0.7 daytracker-3.0.7.tar.gz daytracker-3.0.7.tar.gz.sha256 --repo rankerson/nextcloud_daytracker --target "$COMMIT_SHA" --title 'Daytracker v3.0.7 – native date and timestamp columns' --notes-file release-notes/3.0.7.md --latest
