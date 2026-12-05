@@ -62,6 +62,32 @@ jobs:
           docker exec -u www-data nextcloud php occ config:system:set auth.bruteforce.protection.enabled --type=boolean --value=false
           docker exec -u www-data -e 'OC_PASS=Daytracker-CI-test-only-9382!' nextcloud php occ user:add --password-from-env tester
           docker exec -u www-data nextcloud php occ user:setting admin dashboard layout daytracker
+      - name: Exercise legacy index migration
+        run: |
+          docker exec -i db psql -U nextcloud -d nextcloud -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE UNIQUE INDEX dt_entry_unique ON oc_daytracker_entries (user_id, entry_date, category_id);
+          DROP INDEX IF EXISTS dt_cat_user_idx;
+          DROP INDEX IF EXISTS dt_opt_category_idx;
+          DELETE FROM oc_migrations WHERE app = 'daytracker' AND version = '5000Date20261205180000';
+          SQL
+          docker exec -u www-data nextcloud php occ app:disable daytracker
+          docker exec -u www-data nextcloud php occ app:enable daytracker
+          docker exec -i db psql -U nextcloud -d nextcloud -v ON_ERROR_STOP=1 <<'SQL'
+          DO $ BEGIN
+            IF to_regclass('public.dt_entry_unique') IS NOT NULL THEN
+              RAISE EXCEPTION 'Legacy unique index dt_entry_unique was not removed';
+            END IF;
+            IF to_regclass('public.dt_cat_user_idx') IS NULL THEN
+              RAISE EXCEPTION 'Missing dt_cat_user_idx';
+            END IF;
+            IF to_regclass('public.dt_opt_category_idx') IS NULL THEN
+              RAISE EXCEPTION 'Missing dt_opt_category_idx';
+            END IF;
+            IF to_regclass('public.dt_ent_unique_user_date_slice_cat') IS NULL THEN
+              RAISE EXCEPTION 'Expected timeslice unique index is missing';
+            END IF;
+          END $;
+          SQL
       - name: Syntax and browser checks
         run: |
           docker exec nextcloud sh -c 'find /var/www/html/custom_apps/daytracker/lib /var/www/html/custom_apps/daytracker/templates /var/www/html/custom_apps/daytracker/appinfo -name "*.php" -exec php -l {} +'
@@ -83,7 +109,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Fetch tested commit and publish v3.0.5
+      - name: Fetch tested commit and publish v3.0.6
         env:
           COMMIT_SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
@@ -92,8 +118,8 @@ jobs:
           git remote add origin https://github.com/rankerson/nextcloud_daytracker.git
           git fetch --depth=1 origin "$COMMIT_SHA"
           git checkout --detach FETCH_HEAD
-          python3 -c 'import xml.etree.ElementTree as E; assert E.parse("appinfo/info.xml").findtext("version") == "3.0.5"'
-          if gh release view v3.0.5 --repo rankerson/nextcloud_daytracker >/dev/null 2>&1; then exit 0; fi
-          git archive --format=tar.gz --prefix=daytracker/ --output=daytracker-3.0.5.tar.gz HEAD appinfo css img js lib templates LICENSE README.md RELEASES.md
-          sha256sum daytracker-3.0.5.tar.gz > daytracker-3.0.5.tar.gz.sha256
-          gh release create v3.0.5 daytracker-3.0.5.tar.gz daytracker-3.0.5.tar.gz.sha256 --repo rankerson/nextcloud_daytracker --target "$COMMIT_SHA" --title 'Daytracker v3.0.5 – unused schema cleanup' --notes-file release-notes/3.0.5.md --latest
+          python3 -c 'import xml.etree.ElementTree as E; assert E.parse("appinfo/info.xml").findtext("version") == "3.0.6"'
+          if gh release view v3.0.6 --repo rankerson/nextcloud_daytracker >/dev/null 2>&1; then exit 0; fi
+          git archive --format=tar.gz --prefix=daytracker/ --output=daytracker-3.0.6.tar.gz HEAD appinfo css img js lib templates LICENSE README.md RELEASES.md
+          sha256sum daytracker-3.0.6.tar.gz > daytracker-3.0.6.tar.gz.sha256
+          gh release create v3.0.6 daytracker-3.0.6.tar.gz daytracker-3.0.6.tar.gz.sha256 --repo rankerson/nextcloud_daytracker --target "$COMMIT_SHA" --title 'Daytracker v3.0.6 – legacy index correction' --notes-file release-notes/3.0.6.md --latest
