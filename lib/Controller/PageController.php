@@ -14,6 +14,7 @@ use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\DB\Types;
 use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IRequest;
@@ -684,7 +685,7 @@ final class PageController extends Controller
         $query = $this->db->getQueryBuilder();
         $query->select('id')->from(self::TABLE_ENTRIES)
             ->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
-            ->andWhere($query->expr()->eq('entry_date', $query->createNamedParameter($date)))
+            ->andWhere($query->expr()->eq('entry_date', $query->createNamedParameter($this->dateValue($date), Types::DATE_IMMUTABLE)))
             ->andWhere($query->expr()->eq('timeslice_id', $query->createNamedParameter($timesliceId, IQueryBuilder::PARAM_INT)))
             ->andWhere($query->expr()->eq('category_id', $query->createNamedParameter($categoryId, IQueryBuilder::PARAM_INT)));
         $id = $query->executeQuery()->fetchOne();
