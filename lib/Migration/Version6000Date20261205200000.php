@@ -111,8 +111,9 @@ final class Version6000Date20261205200000 extends SimpleMigrationStep
             return null;
         }
 
-        if (method_exists($table, 'modifyColumn')) {
-            // Nextcloud 35+ public schema wrapper.
+        $columnType = $table->getColumn('entry_date')->getType();
+        if (get_class($columnType) === 'OCP\\DB\\Schema\\ColumnType') {
+            // Nextcloud 35+ public schema wrapper returns the public ColumnType enum.
             $table->modifyColumn('entry_date', [
                 'type' => Types::DATE,
                 'notnull' => true,
@@ -124,7 +125,7 @@ final class Version6000Date20261205200000 extends SimpleMigrationStep
                 'length' => null,
             ]);
         } else {
-            // Nextcloud 33/34 still expose the Doctrine DBAL schema table.
+            // Nextcloud 33/34 return Doctrine DBAL types and require changeColumn().
             $table->changeColumn('entry_date', [
                 'type' => Type::getType(Types::DATE),
                 'notnull' => true,
