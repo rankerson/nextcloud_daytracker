@@ -29,7 +29,7 @@ Die App unterstützt:
     <dependencies>
         <php min-version="8.2"/>
         <database>pgsql</database>
-        <nextcloud min-version="33" max-version="999"/>
+        <nextcloud min-version="33"/>
     </dependencies>
 
     <navigations>
