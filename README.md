@@ -4,6 +4,10 @@ Daytracker ist eine native Nextcloud-App zur benutzerbezogenen Erfassung von Tag
 
 Für Updates einer vorhandenen AIO-Installation: [Schnellstart](#bestehende-aio-installation-aktualisieren-empfohlen) oder [ausführliche Update-Anleitung](UPDATE.md).
 
+## Update auf 3.0.6
+
+Version 3.0.6 korrigiert historische Indexabweichungen: Der überholte Unique-Index `dt_entry_unique` wird entfernt, damit dieselbe Kategorie an einem Tag in mehreren Zeitscheiben erfasst werden kann. Die beiden in der ursprünglichen Tabellenmigration vorgesehenen Suchindizes für Kategorien und Optionen werden bei Bedarf ergänzt. Bestehende Datensätze, IDs und die aktuelle Eindeutigkeitsregel über Benutzer, Datum, Zeitscheibe und Kategorie bleiben erhalten. Die Migration ist idempotent.
+
 ## Update auf 3.0.5
 
 Version 3.0.5 entfernt die nicht verwendete Spalte `highlighted` aus `daytracker_options`. Die darin gespeicherten Markierungen hatten keine Funktion in der aktuellen App und werden durch eine idempotente Nextcloud-Migration entfernt. Alle Optionen und Tageswerte bleiben erhalten.
@@ -58,7 +62,7 @@ oc_daytracker_timeslices
 
 Die vorhandenen Primärschlüssel und Fremdschlüsselbeziehungen bleiben erhalten. Kategorien, Optionen und Zeitscheiben werden über ihre technischen IDs referenziert. Sichtbare Namen und Labels sind keine Zuordnungsschlüssel.
 
-Die Migrationen unter `lib/Migration/` werden ausschließlich durch Nextcloud ausgeführt. Version 3.0.5 entfernt die nicht verwendete Spalte `highlighted` aus `daytracker_options`; die übrigen Spalten und Datensätze bleiben erhalten.
+Die Migrationen unter `lib/Migration/` werden ausschließlich durch Nextcloud ausgeführt. Version 3.0.5 entfernt die nicht verwendete Spalte `highlighted` aus `daytracker_options`. Version 3.0.6 korrigiert historische Indexabweichungen, ohne Datensätze oder IDs zu verändern.
 
 ## Dateien der vollständigen Version
 

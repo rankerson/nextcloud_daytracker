@@ -1,9 +1,12 @@
 # Versionen und Releases
 
-## Aktuell: v3.0.5 (in Vorbereitung)
+## Aktuell: v3.0.6 (in Vorbereitung)
 
-Entfernt die nicht verwendete Spalte `highlighted` aus `daytracker_options` per Nextcloud-Migration. Bestehende Optionen und Einträge bleiben erhalten. Die Migration ist idempotent und überspringt die Änderung, falls die Spalte bereits fehlt.
+Korrigiert historische Indexabweichungen per idempotenter Nextcloud-Migration. Entfernt den überholten Unique-Index `dt_entry_unique` und ergänzt die beiden vorgesehenen Suchindizes, falls sie fehlen. Bestehende Datensätze und IDs bleiben erhalten.
 
+## v3.0.5
+
+[v3.0.5](https://github.com/rankerson/nextcloud_daytracker/releases/tag/v3.0.5) entfernt die nicht verwendete Spalte `highlighted` aus `daytracker_options`. Die Migration ist idempotent und erhält alle Optionen und Tageswerte.
 
 ## v3.0.4
 

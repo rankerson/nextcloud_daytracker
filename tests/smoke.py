@@ -46,20 +46,26 @@ def main():
         catalog_result = api(page, "/api/catalog")
         assert catalog_result["status"] == 200, catalog_result
         catalog = catalog_result["data"]
+        catalog["timeslices"].append({"id": None, "name": "Zusätzliche Testzeitscheibe", "sort_order": len(catalog["timeslices"]) + 1})
         category = catalog["categories"][0]
         category["input_mode"] = "both"
         category["name"] = 'Test "Kategorie"; ä'
         saved = api(page, "/api/catalog", catalog)
         assert saved["status"] == 200, saved
         category = saved["data"]["catalog"]["categories"][0]
-        payload = {"category_id": category["id"], "timeslice_id": catalog["timeslices"][0]["id"],
+        timeslices = saved["data"]["catalog"]["timeslices"]
+        payload = {"category_id": category["id"], "timeslice_id": timeslices[0]["id"],
                    "option_id": category["options"][0]["id"], "text_value": 'Zeile 1; "Zitat" \\Pfad\nZeile 2 ä'}
         date = "2026-09-17"
         saved = api(page, f"/api/day/{date}", payload)
         assert saved["status"] == 200, saved
+        second_payload = dict(payload, timeslice_id=timeslices[1]["id"], text_value="Zweite Zeitscheibe")
+        second_saved = api(page, f"/api/day/{date}", second_payload)
+        assert second_saved["status"] == 200, second_saved
         loaded = api(page, f"/api/day/{date}")
         assert loaded["status"] == 200, loaded
-        assert loaded["data"]["entries"][0]["text_value"] == payload["text_value"], loaded
+        assert len(loaded["data"]["entries"]) == 2, loaded
+        assert {entry["timeslice_id"] for entry in loaded["data"]["entries"]} == {timeslices[0]["id"], timeslices[1]["id"]}, loaded
         rejected = api(page, f"/api/day/{date}", payload, csrf=False)
         assert rejected["status"] in (403, 412), rejected
         exported = api(page, "/export.csv")
@@ -93,7 +99,7 @@ def main():
         other_context.close()
         context.close()
         browser.close()
-        print("PASS: activation, catalog CRUD, day persistence, CSV, CSRF, user isolation, day/week/admin UI and dashboard")
+        print("PASS: activation, catalog CRUD, multi-timeslice persistence, CSV, CSRF, user isolation, day/week/admin UI and dashboard")
 
 
 if __name__ == "__main__":
