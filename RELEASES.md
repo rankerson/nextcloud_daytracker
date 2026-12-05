@@ -1,6 +1,11 @@
 # Versionen und Releases
 
-## Aktuell: v3.0.4
+## Aktuell: v3.0.5 (in Vorbereitung)
+
+Entfernt die nicht verwendete Spalte `highlighted` aus `daytracker_options` per Nextcloud-Migration. Bestehende Optionen und Einträge bleiben erhalten. Die Migration ist idempotent und überspringt die Änderung, falls die Spalte bereits fehlt.
+
+
+## v3.0.4
 
 [v3.0.4](https://github.com/rankerson/nextcloud_daytracker/releases/tag/v3.0.4) erweitert die Unterstützung auf Nextcloud 33 bis 35. Die Veröffentlichung erfolgt erst nach erfolgreichen Browser- und API-Tests auf Nextcloud 33, 34.0.4 und 35.0.2 mit PostgreSQL. Einzelheiten stehen in `release-notes/3.0.4.md`.
 
