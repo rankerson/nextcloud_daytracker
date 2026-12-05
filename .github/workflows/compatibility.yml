@@ -86,7 +86,7 @@ jobs:
             IF to_regclass('public.dt_ent_unique_user_date_slice_cat') IS NULL THEN
               RAISE EXCEPTION 'Expected timeslice unique index is missing';
             END IF;
-          END $daytracker$;
+          END; $daytracker$;
           SQL
       - name: Syntax and browser checks
         run: |
