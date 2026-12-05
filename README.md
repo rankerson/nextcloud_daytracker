@@ -4,6 +4,10 @@ Daytracker ist eine native Nextcloud-App zur benutzerbezogenen Erfassung von Tag
 
 Für Updates einer vorhandenen AIO-Installation: [Schnellstart](#bestehende-aio-installation-aktualisieren-empfohlen) oder [ausführliche Update-Anleitung](UPDATE.md).
 
+## Update auf 3.0.5
+
+Version 3.0.5 entfernt die nicht verwendete Spalte `highlighted` aus `daytracker_options`. Die darin gespeicherten Markierungen hatten keine Funktion in der aktuellen App und werden durch eine idempotente Nextcloud-Migration entfernt. Alle Optionen und Tageswerte bleiben erhalten.
+
 ## Update auf 3.0.4
 
 Nextcloud 35 wurde bislang durch `max-version="34"` blockiert. Version 3.0.4 erlaubt Nextcloud 33–35. Die verwendeten Bootstrap-, Dashboard-, Datenbank- und HTTP-APIs wurden mit dem Nextcloud-35-Quellcode und dem [Upgrade-Leitfaden](https://docs.nextcloud.com/server/stable/developer_manual/release_notes/previous/upgrade_to_35.html) abgeglichen. Die verwendeten APIs sind weiterhin vorhanden. Automatisierte Integrationstests prüfen Installation, API und Browserfunktionen mit PostgreSQL auf Nextcloud 33, 34.0.4 und 35.0.2; ein Test in deiner produktiven AIO-Instanz ist damit nicht ersetzt.
@@ -54,7 +58,7 @@ oc_daytracker_timeslices
 
 Die vorhandenen Primärschlüssel und Fremdschlüsselbeziehungen bleiben erhalten. Kategorien, Optionen und Zeitscheiben werden über ihre technischen IDs referenziert. Sichtbare Namen und Labels sind keine Zuordnungsschlüssel.
 
-Diese Version enthält keine neue Migration. Vorhandene historische Migrationen unter `lib/Migration/` müssen erhalten bleiben.
+Die Migrationen unter `lib/Migration/` werden ausschließlich durch Nextcloud ausgeführt. Version 3.0.5 entfernt die nicht verwendete Spalte `highlighted` aus `daytracker_options`; die übrigen Spalten und Datensätze bleiben erhalten.
 
 ## Dateien der vollständigen Version
 
