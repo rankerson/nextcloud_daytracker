@@ -52,7 +52,7 @@ final class Version6000Date20261205200000 extends SimpleMigrationStep
 
         if ($dateType !== Types::DATE) {
             if ($dateType !== Types::STRING) {
-                throw new \\RuntimeException('Unerwarteter Datentyp für daytracker_entries.entry_date: ' . $dateType);
+                throw new \RuntimeException('Unerwarteter Datentyp für daytracker_entries.entry_date: ' . $dateType);
             }
             $invalidChecks[] = "entry_date IS NULL OR entry_date::text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'";
             $alterations[] = 'ALTER COLUMN entry_date TYPE DATE USING entry_date::date';
@@ -60,7 +60,7 @@ final class Version6000Date20261205200000 extends SimpleMigrationStep
 
         if ($timestampType !== Types::DATETIME) {
             if ($timestampType !== Types::STRING) {
-                throw new \\RuntimeException('Unerwarteter Datentyp für daytracker_entries.updated_at: ' . $timestampType);
+                throw new \RuntimeException('Unerwarteter Datentyp für daytracker_entries.updated_at: ' . $timestampType);
             }
             $invalidChecks[] = "updated_at IS NULL OR updated_at::text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'";
             $alterations[] = 'ALTER COLUMN updated_at TYPE TIMESTAMP WITHOUT TIME ZONE USING updated_at::timestamp without time zone';
@@ -81,7 +81,7 @@ final class Version6000Date20261205200000 extends SimpleMigrationStep
         )->fetchAssociative();
 
         if ($row === false || (int)$row['invalid_values'] > 0) {
-            throw new \\RuntimeException(
+            throw new \RuntimeException(
                 'Daytracker-Datumswerte enthalten ungültige Formate. '
                 . 'Die Typmigration wurde ohne Änderungen abgebrochen.'
             );
