@@ -119,6 +119,7 @@ final class PageController extends Controller
     {
         try {
             $this->assertValidDate($date);
+            $dateValue = $this->dateValue($date);
             $userId = $this->requireUserId();
             $this->ensureInitialCatalog($userId);
 
@@ -128,7 +129,7 @@ final class PageController extends Controller
                 ->innerJoin('e', self::TABLE_CATEGORIES, 'c', $query->expr()->eq('c.id', 'e.category_id'))
                 ->innerJoin('e', self::TABLE_TIMESLICES, 't', $query->expr()->eq('t.id', 'e.timeslice_id'))
                 ->where($query->expr()->eq('e.user_id', $query->createNamedParameter($userId)))
-                ->andWhere($query->expr()->eq('e.entry_date', $query->createNamedParameter($date)))
+                ->andWhere($query->expr()->eq('e.entry_date', $query->createNamedParameter($dateValue, Types::DATE_IMMUTABLE)))
                 ->andWhere($query->expr()->eq('c.user_id', $query->createNamedParameter($userId)))
                 ->andWhere($query->expr()->eq('t.user_id', $query->createNamedParameter($userId)))
                 ->orderBy('t.sort_order', 'ASC')
@@ -195,7 +196,7 @@ final class PageController extends Controller
                 $this->assertOptionInOwnedCategory($userId, $categoryId, $optionId);
             }
 
-            $updatedAt = (new DateTimeImmutable())->format('Y-m-d H:i:s');
+            $updatedAt = new DateTimeImmutable();
             $this->db->beginTransaction();
             try {
                 $entryId = $this->findEntryId($userId, $date, $timesliceId, $categoryId);
@@ -204,12 +205,12 @@ final class PageController extends Controller
                     $query->insert(self::TABLE_ENTRIES)
                         ->values([
                             'user_id' => $query->createNamedParameter($userId),
-                            'entry_date' => $query->createNamedParameter($date),
+                            'entry_date' => $query->createNamedParameter($dateValue, Types::DATE_IMMUTABLE),
                             'timeslice_id' => $query->createNamedParameter($timesliceId, IQueryBuilder::PARAM_INT),
                             'category_id' => $query->createNamedParameter($categoryId, IQueryBuilder::PARAM_INT),
                             'option_id' => $optionId === null ? $query->createNamedParameter(null, IQueryBuilder::PARAM_NULL) : $query->createNamedParameter($optionId, IQueryBuilder::PARAM_INT),
                             'text_value' => $query->createNamedParameter($textValue),
-                            'updated_at' => $query->createNamedParameter($updatedAt),
+                            'updated_at' => $query->createNamedParameter($updatedAt, Types::DATETIME_IMMUTABLE),
                         ])
                         ->executeStatement();
                 } else {
@@ -217,7 +218,7 @@ final class PageController extends Controller
                     $query->update(self::TABLE_ENTRIES)
                         ->set('option_id', $optionId === null ? $query->createNamedParameter(null, IQueryBuilder::PARAM_NULL) : $query->createNamedParameter($optionId, IQueryBuilder::PARAM_INT))
                         ->set('text_value', $query->createNamedParameter($textValue))
-                        ->set('updated_at', $query->createNamedParameter($updatedAt))
+                        ->set('updated_at', $query->createNamedParameter($updatedAt, Types::DATETIME_IMMUTABLE))
                         ->where($query->expr()->eq('id', $query->createNamedParameter($entryId, IQueryBuilder::PARAM_INT)))
                         ->andWhere($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
                         ->executeStatement();
@@ -235,7 +236,7 @@ final class PageController extends Controller
                     'timeslice_id' => $timesliceId,
                     'option_id' => $optionId,
                     'text_value' => $textValue,
-                    'updated_at' => $updatedAt,
+                    'updated_at' => $updatedAt->format('Y-m-d H:i:s'),
                 ],
             ]);
         } catch (\InvalidArgumentException $exception) {
@@ -329,6 +330,15 @@ final class PageController extends Controller
             throw new \InvalidArgumentException('Der JSON-Request muss ein Objekt sein.');
         }
         return $payload;
+    }
+
+    private function dateValue(string $date): DateTimeImmutable
+    {
+        $value = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($value === false) {
+            throw new \\InvalidArgumentException('Das Datum muss ein gültiges Datum im Format YYYY-MM-DD sein.');
+        }
+        return $value;
     }
 
     private function assertValidDate(string $date): void
