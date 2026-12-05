@@ -73,7 +73,7 @@ jobs:
           docker exec -u www-data nextcloud php occ app:disable daytracker
           docker exec -u www-data nextcloud php occ app:enable daytracker
           docker exec -i db psql -U nextcloud -d nextcloud -v ON_ERROR_STOP=1 <<'SQL'
-          DO $ BEGIN
+          DO $daytracker$ BEGIN
             IF to_regclass('public.dt_entry_unique') IS NOT NULL THEN
               RAISE EXCEPTION 'Legacy unique index dt_entry_unique was not removed';
             END IF;
@@ -86,7 +86,7 @@ jobs:
             IF to_regclass('public.dt_ent_unique_user_date_slice_cat') IS NULL THEN
               RAISE EXCEPTION 'Expected timeslice unique index is missing';
             END IF;
-          END $;
+          END $daytracker$;
           SQL
       - name: Syntax and browser checks
         run: |
